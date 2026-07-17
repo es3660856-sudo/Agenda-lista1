@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Agenda & Feira</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700;9..144,900&family=Work+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #1F4D3A;
+    --green-light: #2C6248;
+    --cream: #F7F4EC;
+    --mustard: #E8B23D;
+    --tomato: #C1443C;
+    --kraft: #EFE6CC;
+    --kraft-border: #c9b98a;
+    --charcoal: #2B2622;
+    --muted: #8a8378;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--cream);
+    font-family: 'Work Sans', sans-serif;
+    color: var(--charcoal);
+    padding-bottom: 40px;
+  }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--mustard); outline-offset: 1px; }
+  button { font-family: inherit; }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-thumb { background: var(--kraft-border); border-radius: 3px; }
+
+  .tag-btn { transition: transform 0.15s ease; cursor: pointer; }
+  .tag-btn:active { transform: scale(0.96); }
+
+  @keyframes stampIn {
+    0% { transform: scale(1.8) rotate(-18deg); opacity: 0; }
+    60% { transform: scale(0.95) rotate(-8deg); opacity: 1; }
+    100% { transform: scale(1) rotate(-8deg); opacity: 1; }
+  }
+  .stamp { animation: stampIn 0.35s ease-out; }
+
+  @keyframes slideFade {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .enter { animation: slideFade 0.25s ease-out; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stamp, .enter { animation: none !important; }
+  }
+
+  /* Header */
+  header {
+    background: var(--green);
+    padding: 22px 18px 0;
+  }
+  .header-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  header h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 900;
+    font-size: 30px;
+    color: var(--cream);
+    margin: 0;
+    letter-spacing: -0.5px;
+  }
+  #save-indicator {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: transparent;
+    transition: color 0.3s;
+  }
+  #save-indicator.visible { color: var(--mustard); }
+  header p {
+    color: #CFE0D3;
+    font-size: 13px;
+    margin: 4px 0 18px;
+  }
+  .tabs { display: flex; gap: 10px; }
+  .tab-btn {
+    flex: 1;
+    border: none;
+    padding: 10px 14px;
+    border-radius: 10px 10px 0 0;
+    background: var(--green-light);
+    color: #CFE0D3;
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .tab-btn.active { background: var(--cream); color: var(--green); }
+
+  main { padding: 18px 16px; }
+  .hidden { display: none !important; }
+
+  /* Agenda */
+  .empty-state {
+    text-align: center;
+    padding: 50px 20px;
+    color: #a89f8c;
+  }
+  .event-list { display: flex; flex-direction: column; gap: 10px; }
+  .event-card {
+    display: flex;
+    background: #fff;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(43,38,34,0.12);
+  }
+  .event-date {
+    background: var(--mustard);
+    color: var(--charcoal);
+    min-width: 64px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 6px;
+    font-family: 'Space Mono', monospace;
+  }
+  .event-date .dia { font-size: 22px; font-weight: 700; line-height: 1; }
+  .event-date .mes { font-size: 11px; letter-spacing: 1px; }
+  .event-desc { flex: 1; padding: 12px 14px; display: flex; align-items: center; }
+  .event-desc p { margin: 0; font-size: 14.5px; line-height: 1.4; }
+  .icon-btn {
+    border: none;
+    background: transparent;
+    color: var(--tomato);
+    padding: 0 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+  }
+
+  .form-card {
+    margin-top: 14px;
+    background: #fff;
+    border-radius: 12px;
+    padding: 14px;
+    box-shadow: 0 1px 3px rgba(43,38,34,0.12);
+  }
+  .form-card label {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 600;
+    display: block;
+    margin-bottom: 4px;
+  }
+  .form-card input, .form-card textarea {
+    width: 100%;
+    padding: 8px 10px;
+    margin-bottom: 12px;
+    border-radius: 8px;
+    border: 1px solid #ddd6c4;
+    font-family: 'Work Sans', sans-serif;
+    font-size: 14px;
+    resize: none;
+  }
+  .form-actions { display: flex; gap: 8px; }
+  .btn-primary {
+    flex: 1;
+    background: var(--green);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 0;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-secondary {
+    background: #eee7d6;
+    color: var(--charcoal);
+    border: none;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-add-event {
+    margin-top: 16px;
+    width: 100%;
+    background: var(--green);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 0;
+    font-weight: 700;
+    font-size: 14.5px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  /* Feira */
+  .add-row { display: flex; gap: 8px; margin-bottom: 16px; }
+  .add-row input {
+    flex: 1;
+    padding: 11px 12px;
+    border-radius: 10px;
+    border: 1px solid #ddd6c4;
+    font-size: 14px;
+    background: #fff;
+  }
+  .add-row button {
+    background: var(--green);
+    border: none;
+    color: #fff;
+    border-radius: 10px;
+    padding: 0 16px;
+    cursor: pointer;
+  }
+
+  .total-bar {
+    background: var(--charcoal);
+    color: var(--mustard);
+    border-radius: 12px;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+    font-family: 'Space Mono', monospace;
+  }
+  .total-bar span.label { font-size: 12px; color: #CFC6B0; letter-spacing: 1px; }
+  .total-bar span.value { font-size: 22px; font-weight: 700; }
+
+  .section-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+  .muted-note { font-size: 13px; color: #a89f8c; margin-bottom: 18px; }
+
+  .tag-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
+  .price-tag {
+    position: relative;
+    background: var(--kraft);
+    border: 1px dashed var(--kraft-border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    min-width: 130px;
+    transform: rotate(-1deg);
+  }
+  .price-tag.pricing { padding: 12px 12px 10px; min-width: 220px; }
+  .tag-hole {
+    position: absolute;
+    top: -6px; left: 14px;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--cream);
+    border: 1px solid var(--kraft-border);
+  }
+  .tag-name { font-size: 14.5px; font-weight: 600; margin-bottom: 8px; padding-right: 4px; }
+  .tag-row { display: flex; gap: 6px; }
+  .tag-btn-weigh {
+    flex: 1;
+    background: var(--green);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 0;
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .tag-remove { border: none; background: transparent; color: var(--tomato); cursor: pointer; padding: 0 4px; display:flex; align-items:center; }
+  .tag-inputs { display: flex; gap: 6px; margin-bottom: 6px; }
+  .tag-inputs input, .tag-inputs select {
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--kraft-border);
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    width: 50%;
+  }
+  .tag-confirm {
+    flex: 1;
+    background: var(--green);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 0;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .tag-cancel { border: none; background: transparent; color: var(--muted); cursor: pointer; padding: 0 4px; display:flex; align-items:center; }
+
+  .bought-card {
+    position: relative;
+    background: #fff;
+    border: 2px solid var(--green);
+    border-radius: 6px;
+    padding: 10px 12px;
+    min-width: 140px;
+    transform: rotate(-8deg);
+  }
+  .stamp-label {
+    position: absolute;
+    top: 4px; right: 6px;
+    color: var(--tomato);
+    border: 1.5px solid var(--tomato);
+    border-radius: 4px;
+    font-size: 8px;
+    font-weight: 700;
+    padding: 1px 4px;
+    letter-spacing: 0.5px;
+    font-family: 'Space Mono', monospace;
+    transform: rotate(6deg);
+  }
+  .bought-name { font-size: 13.5px; font-weight: 700; margin-bottom: 4px; padding-right: 44px; }
+  .bought-calc { font-family: 'Space Mono', monospace; font-size: 11.5px; color: #777; }
+  .bought-subtotal { font-family: 'Space Mono', monospace; font-size: 15px; font-weight: 700; color: var(--green); margin-top: 2px; }
+  .bought-actions { display: flex; gap: 6px; margin-top: 8px; }
+  .btn-edit { flex: 1; background: #eee7d6; border: none; border-radius: 6px; padding: 5px 0; font-size: 11px; cursor: pointer; }
+
+  svg.icon { display: inline-block; vertical-align: middle; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <h1>Agenda & Feira</h1>
+    <span id="save-indicator">•</span>
+  </div>
+  <p>Seus compromissos e sua lista de compras, num só lugar.</p>
+  <div class="tabs">
+    <button class="tab-btn active" id="tab-agenda" onclick="switchTab('agenda')">
+      <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      Agenda
+    </button>
+    <button class="tab-btn" id="tab-feira" onclick="switchTab('feira')">
+      <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+      Feira
+    </button>
+  </div>
+</header>
+
+<main>
+  <!-- AGENDA VIEW -->
+  <div id="view-agenda">
+    <div id="agenda-empty" class="empty-state hidden">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="opacity:0.5"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <p style="font-size:14px; margin-top:10px;">Nenhum compromisso ainda.<br>Toque em "+" para marcar o primeiro.</p>
+    </div>
+    <div class="event-list" id="event-list"></div>
+
+    <div class="form-card hidden" id="event-form">
+      <label for="event-date">DATA</label>
+      <input type="date" id="event-date" />
+      <label for="event-desc">DESCRIÇÃO</label>
+      <textarea id="event-desc" rows="2" placeholder="Ex: Consulta médica às 14h"></textarea>
+      <div class="form-actions">
+        <button class="btn-primary" onclick="addEvent()">Salvar</button>
+        <button class="btn-secondary" onclick="toggleEventForm(false)">Cancelar</button>
+      </div>
+    </div>
+
+    <button class="btn-add-event" id="btn-add-event" onclick="toggleEventForm(true)">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Novo compromisso
+    </button>
+  </div>
+
+  <!-- FEIRA VIEW -->
+  <div id="view-feira" class="hidden">
+    <div class="add-row">
+      <input type="text" id="new-item-name" placeholder="Adicionar produto (ex: Tomate)" onkeydown="if(event.key==='Enter') addItem()" />
+      <button onclick="addItem()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+    </div>
+
+    <div class="total-bar hidden" id="total-bar">
+      <span class="label">TOTAL NA FEIRA</span>
+      <span class="value" id="total-value">R$ 0,00</span>
+    </div>
+
+    <div class="section-label">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/></svg>
+      <span id="pending-count">EM CASA · 0</span>
+    </div>
+    <p class="muted-note hidden" id="pending-empty">Nada pendente. Adicione produtos acima.</p>
+    <div class="tag-grid" id="pending-grid"></div>
+
+    <div id="bought-section" class="hidden">
+      <div class="section-label">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.586 2.586a2 2 0 0 0-2.828 0L2.586 9.758a2 2 0 0 0 0 2.828l7.586 7.586a2 2 0 0 0 2.828 0l7.172-7.172a2 2 0 0 0 0-2.828Z"/><circle cx="8" cy="8" r="1.5"/></svg>
+        <span id="bought-count">NO CARRINHO · 0</span>
+      </div>
+      <div class="tag-grid" id="bought-grid"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+const STORAGE_KEY = "feira-agenda-data-v1";
+
+let state = {
+  events: [],
+  items: []
+};
+let priceDraft = {}; // { [id]: {price, weight} }
+let loaded = false;
+let saveTimer = null;
+
+function uid() { return Math.random().toString(36).slice(2, 10); }
+function todayISO() { return new Date().toISOString().slice(0, 10); }
+
+function formatDatePT(iso) {
+  if (!iso) return { dia: "", mes: "", ano: "" };
+  const [y, m, d] = iso.split("-");
+  const meses = ["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
+  return { dia: d, mes: meses[parseInt(m, 10) - 1], ano: y };
+}
+
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ---------- persistence ----------
+async function loadData() {
+  try {
+    const res = await window.storage.get(STORAGE_KEY, false);
+    if (res && res.value) {
+      const parsed = JSON.parse(res.value);
+      state.events = parsed.events || [];
+      state.items = parsed.items || [];
+    }
+  } catch (e) {
+    // sem dados salvos ainda
+  }
+  loaded = true;
+  render();
+}
+
+function scheduleSave() {
+  if (!loaded) return;
+  if (saveTimer) clearTimeout(saveTimer);
+  setSaveIndicator("saving");
+  saveTimer = setTimeout(async () => {
+    try {
+      await window.storage.set(STORAGE_KEY, JSON.stringify(state), false);
+      setSaveIndicator("saved");
+      setTimeout(() => setSaveIndicator("idle"), 1200);
+    } catch (e) {
+      setSaveIndicator("idle");
+    }
+  }, 400);
+}
+
+function setSaveIndicator(mode) {
+  const el = document.getElementById("save-indicator");
+  if (mode === "saving") { el.textContent = "salvando…"; el.classList.add("visible"); }
+  else if (mode === "saved") { el.textContent = "✓ salvo"; el.classList.add("visible"); }
+  else { el.textContent = "•"; el.classList.remove("visible"); }
+}
+
+// ---------- tabs ----------
+function switchTab(tab) {
+  document.getElementById("tab-agenda").classList.toggle("active", tab === "agenda");
+  document.getElementById("tab-feira").classList.toggle("active", tab === "feira");
+  document.getElementById("view-agenda").classList.toggle("hidden", tab !== "agenda");
+  document.getElementById("view-feira").classList.toggle("hidden", tab !== "feira");
+}
+
+// ---------- agenda actions ----------
+function toggleEventForm(show) {
+  document.getElementById("event-form").classList.toggle("hidden", !show);
+  document.getElementById("btn-add-event").classList.toggle("hidden", show);
+  if (show) {
+    document.getElementById("event-date").value = todayISO();
+    document.getElementById("event-desc").value = "";
+  }
+}
+
+function addEvent() {
+  const date = document.getElementById("event-date").value;
+  const desc = document.getElementById("event-desc").value.trim();
+  if (!desc || !date) return;
+  state.events.push({ id: uid(), date, desc });
+  state.events.sort((a, b) => a.date.localeCompare(b.date));
+  toggleEventForm(false);
+  scheduleSave();
+  render();
+}
+
+function removeEvent(id) {
+  state.events = state.events.filter(e => e.id !== id);
+  scheduleSave();
+  render();
+}
+
+// ---------- feira actions ----------
+function addItem() {
+  const input = document.getElementById("new-item-name");
+  const name = input.value.trim();
+  if (!name) return;
+  state.items.push({ id: uid(), name, bought: false, price: null, weight: null, subtotal: null });
+  input.value = "";
+  scheduleSave();
+  render();
+}
+
+function removeItem(id) {
+  state.items = state.items.filter(i => i.id !== id);
+  delete priceDraft[id];
+  scheduleSave();
+  render();
+}
+
+function openPricing(id) {
+  if (!priceDraft[id]) priceDraft[id] = { price: "", weight: "" };
+  render();
+}
+
+function cancelPricing(id) {
+  delete priceDraft[id];
+  render();
+}
+
+function updateDraft(id, field, value) {
+  if (!priceDraft[id]) priceDraft[id] = { price: "", weight: "" };
+  priceDraft[id][field] = value;
+}
+
+function confirmPricing(id) {
+  const draft = priceDraft[id];
+  if (!draft) return;
+  const price = parseFloat(String(draft.price).replace(",", "."));
+  const weight = parseFloat(String(draft.weight).replace(",", "."));
+  const validPrice = isNaN(price) ? null : price;
+  const validWeight = isNaN(weight) ? null : weight;
+  const subtotal = (validPrice !== null && validWeight !== null) ? validPrice * validWeight : null;
+  state.items = state.items.map(i => i.id === id
+    ? { ...i, bought: true, price: validPrice, weight: validWeight, subtotal }
+    : i);
+  delete priceDraft[id];
+  scheduleSave();
+  render();
+}
+
+function unmarkBought(id) {
+  state.items = state.items.map(i => i.id === id
+    ? { ...i, bought: false, price: null, weight: null, subtotal: null }
+    : i);
+  scheduleSave();
+  render();
+}
+
+// ---------- render ----------
+function render() {
+  renderAgenda();
+  renderFeira();
+}
+
+function renderAgenda() {
+  const list = document.getElementById("event-list");
+  const empty = document.getElementById("agenda-empty");
+  const formOpen = !document.getElementById("event-form").classList.contains("hidden");
+
+  empty.classList.toggle("hidden", state.events.length > 0 || formOpen);
+
+  list.innerHTML = state.events.map(ev => {
+    const dt = formatDatePT(ev.date);
+    return `
+      <div class="event-card enter">
+        <div class="event-date">
+          <div class="dia">${dt.dia}</div>
+          <div class="mes">${dt.mes}</div>
+        </div>
+        <div class="event-desc"><p>${escapeHtml(ev.desc)}</p></div>
+        <button class="icon-btn" aria-label="Excluir compromisso" onclick="removeEvent('${ev.id}')">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </button>
+      </div>`;
+  }).join("");
+}
+
+function renderFeira() {
+  const pending = state.items.filter(i => !i.bought);
+  const bought = state.items.filter(i => i.bought);
+  const total = bought.reduce((sum, i) => sum + (i.subtotal != null ? i.subtotal : (i.price || 0)), 0);
+
+  // total bar
+  const totalBar = document.getElementById("total-bar");
+  totalBar.classList.toggle("hidden", bought.length === 0);
+  document.getElementById("total-value").textContent = "R$ " + total.toFixed(2).replace(".", ",");
+
+  // pending section
+  document.getElementById("pending-count").textContent = "EM CASA · " + pending.length;
+  document.getElementById("pending-empty").classList.toggle("hidden", pending.length > 0);
+
+  const pendingGrid = document.getElementById("pending-grid");
+  pendingGrid.innerHTML = pending.map(it => {
+    const isPricing = !!priceDraft[it.id];
+    if (!isPricing) {
+      return `
+        <div class="price-tag enter" data-id="${it.id}">
+          <div class="tag-hole"></div>
+          <div class="tag-name">${escapeHtml(it.name)}</div>
+          <div class="tag-row">
+            <button class="tag-btn-weigh" on
